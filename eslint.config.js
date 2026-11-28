@@ -16,5 +16,5 @@ export default defineConfig([
     files: ["**/*.test.ts"],
     extends: [vitest.configs.all],
   },
-  globalIgnores(["tsdown.config.ts"]),
+  globalIgnores(["tsdown.config.ts", "coverage"]),
 ]);
