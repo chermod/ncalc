@@ -39,7 +39,7 @@ export class Parser {
   parse(): LogicalExpression {
     let incompleteExpression: LogicalExpression | null = null;
 
-    while (this.#lexer.peek() !== null) {
+    for (;;) {
       try {
         const expressionResult = expression(this.#lexer, Precedence.None);
         incompleteExpression = expressionResult;
@@ -69,6 +69,10 @@ export class Parser {
         }
 
         this.#errors.push(e);
+
+        if (e instanceof LexerError) {
+          break;
+        }
 
         try {
           if (!this.#synchronize()) {
