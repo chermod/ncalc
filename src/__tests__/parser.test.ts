@@ -40,6 +40,8 @@ describe("valid expressions", () => {
     "!!false",
     "---1",
     "-1",
+    "2 ** -3",
+    "-2 ** 2",
     "~1",
     "~~~~1",
     "1 | 2",
@@ -201,6 +203,31 @@ describe("errors", () => {
     const error = parserError.errors[0];
 
     expect(error.message).toBe("Expected )");
+  });
+
+  it("recovers from recoverable errors and continues parsing", () => {
+    expect.assertions(1);
+
+    const expression = parse("1 + (2 * ) 3", { stopOnFirstError: false });
+
+    expect(expression).toMatchObject({
+      type: "value",
+      value: {
+        type: "constant",
+        value: { type: "number", value: "3" },
+      },
+    });
+  });
+
+  it("raises an error for tokens after an expression", () => {
+    expect.assertions(1);
+
+    const parserError = getError(() => parse("1 2"));
+
+    expect.assert(parserError instanceof ParserError);
+    expect(parserError.errors[0]?.message).toBe(
+      "Unexpected tokens after expression",
+    );
   });
 });
 

@@ -1,5 +1,3 @@
-
-
 import type {
   BinaryExpression,
   LogicalExpression,
@@ -10,8 +8,19 @@ import type {
 import { SourceRegion } from "./source-region";
 import { Lexer, type Token, type TokenType } from "./lexer";
 import { LexerError } from "./lexer-error";
-import { PARSER_ERROR_MESSAGE_EXPECTED_COLON, PARSER_ERROR_MESSAGE_EXPECTED_GROUP_CLOSE, PARSER_ERROR_MESSAGE_EXPECTED_IN_AFTER_NOT, PARSER_ERROR_MESSAGE_FAILED_TO_PARSE_EXPRESSION, PARSER_ERROR_MESSAGE_UNEXPECTED_TOKENS_AFTER_EXPRESSION, parserErrorMessageUnknownTokenType } from "./parser-messages";
-import { type ParseIssue, ParserError, RecoverableParserError } from "./parser-error";
+import {
+  PARSER_ERROR_MESSAGE_EXPECTED_COLON,
+  PARSER_ERROR_MESSAGE_EXPECTED_GROUP_CLOSE,
+  PARSER_ERROR_MESSAGE_EXPECTED_IN_AFTER_NOT,
+  PARSER_ERROR_MESSAGE_FAILED_TO_PARSE_EXPRESSION,
+  PARSER_ERROR_MESSAGE_UNEXPECTED_TOKENS_AFTER_EXPRESSION,
+  parserErrorMessageUnknownTokenType,
+} from "./parser-messages";
+import {
+  type ParseIssue,
+  ParserError,
+  RecoverableParserError,
+} from "./parser-error";
 
 export type ParserOptions = {
   stopOnFirstError?: boolean;
@@ -39,30 +48,40 @@ export class Parser {
           return expressionResult;
         }
 
-        throw new ParserError(
+        const unexpectedTokensError = new RecoverableParserError(
+          "parser.unexpected-tokens-after-expression",
           PARSER_ERROR_MESSAGE_UNEXPECTED_TOKENS_AFTER_EXPRESSION,
-          this.#errors,
-          incompleteExpression,
+          this.#lexer.peek(),
         );
+
+        throw unexpectedTokensError;
       } catch (e) {
-        if (e instanceof RecoverableParserError || e instanceof LexerError) {
-          if (this.#stopOnFirstError) {
-            throw new ParserError(
-              PARSER_ERROR_MESSAGE_FAILED_TO_PARSE_EXPRESSION,
-              [e],
-              incompleteExpression,
-            );
-          }
+        if (!(e instanceof RecoverableParserError || e instanceof LexerError)) {
+          throw e;
+        }
 
-          this.#errors.push(e);
+        if (this.#stopOnFirstError) {
+          throw new ParserError(
+            PARSER_ERROR_MESSAGE_FAILED_TO_PARSE_EXPRESSION,
+            [e],
+            incompleteExpression,
+          );
+        }
 
+        this.#errors.push(e);
+
+        try {
           if (!this.#synchronize()) {
             break;
           }
-
-          continue;
+        } catch (e) {
+          if (!(e instanceof LexerError)) {
+            throw e;
+          }
+          break;
         }
-        throw e;
+
+        continue;
       }
     }
 
@@ -179,7 +198,7 @@ const createIdentifier = (): ParseRule => ({
     let closeToken = match(lexer, "group-close");
 
     if (closeToken === null) {
-      for (; ;) {
+      for (;;) {
         args.push(expression(lexer, Precedence.None));
 
         if (lexer.peek()?.type !== "separator") break;
@@ -253,7 +272,7 @@ const createGroupOpen = (): ParseRule => ({
     let closeToken = match(lexer, "group-close");
 
     if (closeToken === null) {
-      for (; ;) {
+      for (;;) {
         items.push(expression(lexer, Precedence.None));
 
         if (!match(lexer, "separator")) break;
@@ -289,18 +308,18 @@ const createUnary =
     precedence: number,
     associates: "left" | "right" = "left",
   ): PrefixHandler =>
-    (lexer, token) => {
-      const expr = expression(
-        lexer,
-        associates == "right" ? precedence - 1 : precedence,
-      );
-      return {
-        type: "unary",
-        expression: expr,
-        location: SourceRegion.encloseAll(token.location, expr.location),
-        operator,
-      } satisfies UnaryExpression;
-    };
+  (lexer, token) => {
+    const expr = expression(
+      lexer,
+      associates == "right" ? precedence - 1 : precedence,
+    );
+    return {
+      type: "unary",
+      expression: expr,
+      location: SourceRegion.encloseAll(token.location, expr.location),
+      operator,
+    } satisfies UnaryExpression;
+  };
 
 const createBinary =
   (
@@ -308,19 +327,23 @@ const createBinary =
     precedence: number,
     associates: "left" | "right" = "left",
   ): InfixHandler =>
-    (lexer, left, token) => {
-      const right = expression(
-        lexer,
-        associates == "right" ? precedence - 1 : precedence,
-      );
-      return {
-        type: "binary",
-        left,
-        right,
-        location: SourceRegion.encloseAll(left.location, token.location, right.location),
-        operator,
-      } satisfies BinaryExpression;
-    };
+  (lexer, left, token) => {
+    const right = expression(
+      lexer,
+      associates == "right" ? precedence - 1 : precedence,
+    );
+    return {
+      type: "binary",
+      left,
+      right,
+      location: SourceRegion.encloseAll(
+        left.location,
+        token.location,
+        right.location,
+      ),
+      operator,
+    } satisfies BinaryExpression;
+  };
 
 const createNot = (): ParseRule => ({
   infix: (lexer, left, notToken) => {
@@ -590,4 +613,3 @@ const nextPrecedence = (lexer: Lexer): number => {
 
   return rules[lookahead.type].precedence;
 };
-

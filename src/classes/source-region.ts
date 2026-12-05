@@ -71,17 +71,20 @@ export class SourceRegion {
   static encloseAll(
     ...locations: (SourceRegion | null)[]
   ): SourceRegion | null {
-    return locations.reduce<SourceRegion | null>((enclosedLocation, location) => {
-      if (location === null) {
-        return enclosedLocation;
-      }
+    return locations.reduce<SourceRegion | null>(
+      (enclosedLocation, location) => {
+        if (location === null) {
+          return enclosedLocation;
+        }
 
-      if (enclosedLocation === null) {
-        return location
-      }
+        if (enclosedLocation === null) {
+          return location;
+        }
 
-      return enclosedLocation.enclose(location);
-    }, null);
+        return enclosedLocation.enclose(location);
+      },
+      null,
+    );
   }
 }
 

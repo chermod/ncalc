@@ -479,6 +479,73 @@ exports[`valid expressions > parses -1 1`] = `
 }
 `;
 
+exports[`valid expressions > parses -2 ** 2 1`] = `
+{
+  "expression": {
+    "left": {
+      "location": SourceRegion {
+        "column": 2,
+        "endColumn": 3,
+        "endLine": 1,
+        "extent": 1,
+        "line": 1,
+        "offset": 1,
+        "source": "-2 ** 2",
+      },
+      "type": "value",
+      "value": {
+        "type": "constant",
+        "value": {
+          "type": "number",
+          "value": "2",
+        },
+      },
+    },
+    "location": SourceRegion {
+      "column": 2,
+      "endColumn": 8,
+      "endLine": 1,
+      "extent": 6,
+      "line": 1,
+      "offset": 1,
+      "source": "-2 ** 2",
+    },
+    "operator": "exponentiation",
+    "right": {
+      "location": SourceRegion {
+        "column": 7,
+        "endColumn": 8,
+        "endLine": 1,
+        "extent": 1,
+        "line": 1,
+        "offset": 6,
+        "source": "-2 ** 2",
+      },
+      "type": "value",
+      "value": {
+        "type": "constant",
+        "value": {
+          "type": "number",
+          "value": "2",
+        },
+      },
+    },
+    "type": "binary",
+  },
+  "location": SourceRegion {
+    "column": 1,
+    "endColumn": 8,
+    "endLine": 1,
+    "extent": 7,
+    "line": 1,
+    "offset": 0,
+    "source": "-2 ** 2",
+  },
+  "operator": "negate",
+  "type": "unary",
+}
+`;
+
 exports[`valid expressions > parses -2 1`] = `
 {
   "expression": {
@@ -1854,6 +1921,73 @@ exports[`valid expressions > parses 1+2 1`] = `
         "value": "2",
       },
     },
+  },
+  "type": "binary",
+}
+`;
+
+exports[`valid expressions > parses 2 ** -3 1`] = `
+{
+  "left": {
+    "location": SourceRegion {
+      "column": 1,
+      "endColumn": 2,
+      "endLine": 1,
+      "extent": 1,
+      "line": 1,
+      "offset": 0,
+      "source": "2 ** -3",
+    },
+    "type": "value",
+    "value": {
+      "type": "constant",
+      "value": {
+        "type": "number",
+        "value": "2",
+      },
+    },
+  },
+  "location": SourceRegion {
+    "column": 1,
+    "endColumn": 8,
+    "endLine": 1,
+    "extent": 7,
+    "line": 1,
+    "offset": 0,
+    "source": "2 ** -3",
+  },
+  "operator": "exponentiation",
+  "right": {
+    "expression": {
+      "location": SourceRegion {
+        "column": 7,
+        "endColumn": 8,
+        "endLine": 1,
+        "extent": 1,
+        "line": 1,
+        "offset": 6,
+        "source": "2 ** -3",
+      },
+      "type": "value",
+      "value": {
+        "type": "constant",
+        "value": {
+          "type": "number",
+          "value": "3",
+        },
+      },
+    },
+    "location": SourceRegion {
+      "column": 6,
+      "endColumn": 8,
+      "endLine": 1,
+      "extent": 2,
+      "line": 1,
+      "offset": 5,
+      "source": "2 ** -3",
+    },
+    "operator": "negate",
+    "type": "unary",
   },
   "type": "binary",
 }
