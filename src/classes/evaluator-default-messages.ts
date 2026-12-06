@@ -7,3 +7,6 @@ export const evaluatorErrorMessageExpectedNumberGotNothing =
   "Expected number, got nothing";
 export const evaluatorErrorMessageExpectedNumber = (type: string): string =>
   `Expected number, got ${type}`;
+
+export const evaluatorErrorMessageMissingParameter = (type: string): string =>
+  `Parameter "${type}" not found`;

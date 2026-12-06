@@ -6,7 +6,7 @@ export type OperatorArgument<TValue extends Value> = {
   evaluate: () => TValue;
 };
 
-export interface Operators<TValue extends Value> {
+export interface Operators<TValue extends Value = Value> {
   ternary: (
     left: OperatorArgument<TValue>,
     middle: OperatorArgument<TValue>,

@@ -11,18 +11,18 @@ import { NCalcRuntimeError } from "./ncalc-error";
 import type { Value } from "../types/value";
 import { AbstractVisitor } from "./abstract-visitor";
 import {
-  EVALUATOR_ERROR_MESSAGE_NO_ARGUMENTS,
   EVALUATOR_ERROR_MESSAGE_METHOD_NOT_IMPLEMENTED,
   EVALUATOR_ERROR_MESSAGE_INVALID_BOOLEAN_VALUE,
+  evaluatorErrorMessageMissingParameter,
 } from "./evaluator-default-messages";
 
-export type LazyParameter<TValue extends Value> = () => TValue;
+export type LazyParameter = () => Value;
 
-export type FunctionContext<TValue extends Value> = {
+export type FunctionContext = {
   params: Map<string, Value>;
-  lazyParams: Map<string, LazyParameter<TValue>>;
-  functions: Map<string, ExpressionFunction<TValue>>;
-  operators: Operators<TValue>;
+  lazyParams: Map<string, LazyParameter>;
+  functions: Map<string, ExpressionFunction>;
+  operators: Operators;
 };
 
 export type FunctionArgument = {
@@ -30,106 +30,100 @@ export type FunctionArgument = {
   evaluate: () => unknown;
 };
 
-export type ExpressionFunction<TValue extends Value> = (
+export type ExpressionFunction = (
   args: FunctionArgument[],
-  options: FunctionContext<TValue>,
-) => TValue;
+  options: FunctionContext,
+) => Value;
 
-export type EvaluatorOptions<TValue extends Value> = {
+export type EvaluatorOptions = {
   params: Map<string, Value>;
-  lazyParams: Map<string, LazyParameter<TValue>>;
-  functions: Map<string, ExpressionFunction<TValue>>;
-  calculator: Operators<TValue>;
+  lazyParams: Map<string, LazyParameter>;
+  functions: Map<string, ExpressionFunction>;
+  operators: Operators;
 };
 
-export class EvaluatorDefault<
-  TValue extends Value,
-> extends AbstractVisitor<TValue> {
+export class EvaluatorDefault extends AbstractVisitor<Value> {
   readonly #params: Map<string, Value>;
-  readonly #lazyParams: Map<string, LazyParameter<TValue>>;
-  readonly #functions: Map<string, ExpressionFunction<TValue>>;
-  readonly #calculator: Operators<TValue>;
+  readonly #lazyParams: Map<string, LazyParameter>;
+  readonly #functions: Map<string, ExpressionFunction>;
+  readonly #operators: Operators<Value>;
 
   constructor({
     params,
     lazyParams,
     functions,
-    calculator,
-  }: EvaluatorOptions<TValue>) {
+    operators: calculator,
+  }: EvaluatorOptions) {
     super();
     this.#params = params;
     this.#lazyParams = lazyParams;
     this.#functions = functions;
-    this.#calculator = calculator;
+    this.#operators = calculator;
   }
 
-  override binary(expression: BinaryExpression): TValue {
-    const leftParam: OperatorArgument<TValue> = this.#toOperatorArgument(
-      expression.left,
-    );
-    const rightParam: OperatorArgument<TValue> = this.#toOperatorArgument(
-      expression.right,
-    );
+  override binary(expression: BinaryExpression): Value {
+    const leftParam = this.#toOperatorArgument(expression.left);
+    const rightParam = this.#toOperatorArgument(expression.right);
 
     switch (expression.operator) {
       case "modulus":
-        return this.#calculator.modulus(leftParam, rightParam);
+        return this.#operators.modulus(leftParam, rightParam);
       case "exponentiation":
-        return this.#calculator.exponentiation(leftParam, rightParam);
+        return this.#operators.exponentiation(leftParam, rightParam);
       case "in":
-        return this.#calculator.in(leftParam, rightParam);
+        return this.#operators.in(leftParam, rightParam);
       case "not-in":
-        return this.#calculator.notIn(leftParam, rightParam);
+        return this.#operators.notIn(leftParam, rightParam);
       case "subtraction":
-        return this.#calculator.sub(leftParam, rightParam);
+        return this.#operators.sub(leftParam, rightParam);
       case "addition":
-        return this.#calculator.add(leftParam, rightParam);
+        return this.#operators.add(leftParam, rightParam);
       case "multiplication":
-        return this.#calculator.mul(leftParam, rightParam);
+        return this.#operators.mul(leftParam, rightParam);
       case "division":
-        return this.#calculator.div(leftParam, rightParam);
+        return this.#operators.div(leftParam, rightParam);
       case "greater-than":
-        return this.#calculator.greaterThan(leftParam, rightParam);
+        return this.#operators.greaterThan(leftParam, rightParam);
       case "less-than":
-        return this.#calculator.lessThan(leftParam, rightParam);
+        return this.#operators.lessThan(leftParam, rightParam);
       case "greater-than-equal":
-        return this.#calculator.greaterThanOrEqual(leftParam, rightParam);
+        return this.#operators.greaterThanOrEqual(leftParam, rightParam);
       case "less-than-equal":
-        return this.#calculator.lessThanEqual(leftParam, rightParam);
+        return this.#operators.lessThanEqual(leftParam, rightParam);
       case "not-equals":
-        return this.#calculator.notEquals(leftParam, rightParam);
+        return this.#operators.notEquals(leftParam, rightParam);
       case "equals":
-        return this.#calculator.equals(leftParam, rightParam);
+        return this.#operators.equals(leftParam, rightParam);
       case "and":
-        return this.#calculator.and(leftParam, rightParam);
+        return this.#operators.and(leftParam, rightParam);
       case "or":
-        return this.#calculator.or(leftParam, rightParam);
+        return this.#operators.or(leftParam, rightParam);
       case "bit-and":
-        return this.#calculator.bitAnd(leftParam, rightParam);
+        return this.#operators.bitAnd(leftParam, rightParam);
       case "bit-or":
-        return this.#calculator.bitOr(leftParam, rightParam);
+        return this.#operators.bitOr(leftParam, rightParam);
       case "bit-xor":
-        return this.#calculator.bitXor(leftParam, rightParam);
+        return this.#operators.bitXor(leftParam, rightParam);
       case "bit-left-shift":
-        return this.#calculator.bitLeftShift(leftParam, rightParam);
+        return this.#operators.bitLeftShift(leftParam, rightParam);
       case "bit-right-shift":
-        return this.#calculator.bitRightShift(leftParam, rightParam);
+        return this.#operators.bitRightShift(leftParam, rightParam);
     }
   }
 
-  override unary(expression: UnaryExpression): TValue {
+  override unary(expression: UnaryExpression): Value {
     const param = this.#toOperatorArgument(expression.expression);
     switch (expression.operator) {
       case "not":
-        return this.#calculator.not(param);
+        return this.#operators.not(param);
       case "bit-complement":
-        return this.#calculator.bitComplement(param);
+        return this.#operators.bitComplement(param);
       case "negate":
-        return this.#calculator.negate(param);
+        return this.#operators.negate(param);
     }
   }
 
-  override value(expression: ValueExpression): TValue {
+  override value(expression: ValueExpression): Value {
     switch (expression.value.type) {
       case "list":
         return expression.value.items.map((item) =>
@@ -138,27 +132,35 @@ export class EvaluatorDefault<
       case "constant":
         return this.#create(expression.value.value);
       case "parameter": {
-        if (this.#params.has(expression.value.name))
-          return this.#params.get(expression.value.name);
+        if (this.#params.has(expression.value.name)) {
+          return this.#params.get(expression.value.name) as Value;
+        }
 
-        if (this.#lazyParams.has(expression.value.name))
-          return this.#lazyParams.get(expression.value.name)?.();
+        if (this.#lazyParams.has(expression.value.name)) {
+          const lazyParam = this.#lazyParams.get(
+            expression.value.name,
+          ) as LazyParameter;
 
-        throw new NCalcRuntimeError(EVALUATOR_ERROR_MESSAGE_NO_ARGUMENTS);
+          return lazyParam();
+        }
+
+        throw new NCalcRuntimeError(
+          evaluatorErrorMessageMissingParameter(expression.value.name),
+        );
       }
     }
   }
 
-  override function(expression: FunctionExpression): TValue {
+  override function(expression: FunctionExpression): Value {
     const args = expression.arguments.map((arg) =>
       this.#toOperatorArgument(arg),
     );
 
-    const options = {
+    const options: FunctionContext = {
       functions: this.#functions,
       params: this.#params,
       lazyParams: this.#lazyParams,
-      calculator: this.#calculator,
+      operators: this.#operators,
     };
 
     const fun = this.#functions.get(expression.name);
@@ -169,17 +171,17 @@ export class EvaluatorDefault<
     throw new NCalcRuntimeError(EVALUATOR_ERROR_MESSAGE_METHOD_NOT_IMPLEMENTED);
   }
 
-  override ternary(expression: TernaryExpression): TValue {
+  override ternary(expression: TernaryExpression): Value {
     const leftParam = this.#toOperatorArgument(expression.left);
     const middleParam = this.#toOperatorArgument(expression.middle);
     const rightParam = this.#toOperatorArgument(expression.right);
 
-    return this.#calculator.ternary(leftParam, middleParam, rightParam);
+    return this.#operators.ternary(leftParam, middleParam, rightParam);
   }
 
-  #toOperatorArgument(expression: LogicalExpression): OperatorArgument<TValue> {
+  #toOperatorArgument(expression: LogicalExpression): OperatorArgument<Value> {
     return {
-      evaluate: () => this.logical(expression),
+      evaluate: () => this.logical(expression, undefined),
       expression,
     };
   }
@@ -187,10 +189,7 @@ export class EvaluatorDefault<
   #create({
     value,
     type,
-  }: Extract<
-    ValueExpression["value"],
-    { type: "constant" }
-  >["value"]): unknown {
+  }: Extract<ValueExpression["value"], { type: "constant" }>["value"]) {
     switch (type) {
       case "number":
         return Number(value);
